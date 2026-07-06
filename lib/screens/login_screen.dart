@@ -7,6 +7,8 @@ import '../widgets/custom_text_field.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/social_button.dart';
 
+import '../services/auth_service.dart';
+
 import 'otp_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -18,6 +20,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController phoneController = TextEditingController();
+  bool isLoading = false;
 
   @override
   void dispose() {
@@ -90,12 +93,48 @@ class _LoginScreenState extends State<LoginScreen> {
 
               PrimaryButton(
   text: "Continue",
-  onPressed: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const OtpScreen(),
-      ),
+  isLoading: isLoading,
+  onPressed: () async {
+    String phone = phoneController.text.trim();
+
+    if (phone.length != 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Enter a valid 10-digit phone number"),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    await AuthService.instance.sendOtp(
+      phoneNumber: "+977$phone",
+
+      onCodeSent: () {
+        setState(() {
+          isLoading = false;
+        });
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const OtpScreen(),
+          ),
+        );
+      },
+
+      onError: (error) {
+        setState(() {
+          isLoading = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error)),
+        );
+      },
     );
   },
 ),
